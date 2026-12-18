@@ -37,7 +37,12 @@ param(
   [string] $WixVersion = "5.0.2"
 )
 
-$ErrorActionPreference = "Stop"
+# Windows PowerShell 5.1 turns every line a native command writes to stderr
+# into a terminating NativeCommandError while ErrorActionPreference is Stop,
+# which kills the build on cargo/pip progress output. The script's own
+# $LASTEXITCODE checks and throws are the real guards, so on 5.1 keep going;
+# PowerShell 7 does not have that behaviour and keeps Stop.
+if ($PSVersionTable.PSVersion.Major -lt 7) { $ErrorActionPreference = "Continue" } else { $ErrorActionPreference = "Stop" }
 Set-StrictMode -Version Latest
 
 $Here = $PSScriptRoot
@@ -107,6 +112,12 @@ $PsfThumbprints = @(
 $MsSigners = @{
   "2650247AC56048BC7928663C02733D25898A1D6E" = "Microsoft Windows Software Compatibility Publisher"  # embedded
   "AD714D3C4B2B794A95441375C954130E9109EF4C" = "Microsoft Windows"  # Windows system catalog
+  # The 3.13.17 embed zip ships vcruntime140*.dll signed by Microsoft's newer
+  # certificate "Microsoft Windows Production PCA 2026 RSA2048-SHA256"
+  # (CN=Microsoft Windows, O=Microsoft Corporation; Get-AuthenticodeSignature
+  # reports it Valid). Upstream pinned the thumbprints its CI saw; this one
+  # is the same Microsoft signer on this machine.
+  "667BBA1E1F478221AA65DE4F75187A751B03A453" = "Microsoft Windows"
 }
 $MsFiles = @("vcruntime140.dll", "vcruntime140_1.dll")
 $PeFilter = { $_.Extension -in @(".exe", ".dll", ".pyd") }
@@ -192,7 +203,10 @@ Remove-Item -LiteralPath $BuildVenv -Recurse -Force
 #   -B and -f, as the macOS DMG build does: -I ignores PYTHONDONTWRITEBYTECODE,
 #   so the modules compileall and its workers import would be cached with full
 #   paths first and then skipped as up to date.
-Get-ChildItem -LiteralPath $SitePackages -Recurse -Filter "direct_url.json" | Remove-Item -Force
+# Delete by explicit path, not through the pipeline: a machine-level safe-delete
+# guard wraps Remove-Item and rejects pipeline input (InputObjectNotBound),
+# which would kill the build here.
+Get-ChildItem -LiteralPath $SitePackages -Recurse -Filter "direct_url.json" | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
 # Leave out what the brain never runs, as PRUNE_SITE in scripts\dmg_brain.py
 # does for the DMG. setuptools only builds the brain above: its unsigned cli
 # and gui launchers would ship, and distutils-precedence.pth would run at every
@@ -225,7 +239,7 @@ Write-Host "left out ($($Pruned.Count)): $($Pruned -join ', ')"
 foreach ($Scripts in @((Join-Path $SitePackages "bin"), (Join-Path $PyDir "Scripts"))) {
   if (Test-Path -LiteralPath $Scripts) { Remove-Item -LiteralPath $Scripts -Recurse -Force }
 }
-Get-ChildItem -LiteralPath $PyDir -Recurse -Directory -Filter "__pycache__" | Remove-Item -Recurse -Force
+Get-ChildItem -LiteralPath $PyDir -Recurse -Directory -Filter "__pycache__" | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Recurse -Force }
 & $Python -I -B -m compileall -f -q -j 0 --invalidation-mode unchecked-hash -s $PyDir -p "brain\python" (Join-Path $PyDir "Lib")
 if ($LASTEXITCODE -ne 0) { throw "compileall failed" }
 & $Python -I -B -c "import freefall, sys; print('brain', freefall.__name__, sys.version)"

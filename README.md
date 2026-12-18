@@ -1,4 +1,4 @@
-> **中文桌宠版（v0.2.0）**：全中文界面 + 原生水滴常驻桌宠 + DeepSeek 开箱引导 + 本机离线语音，详见 [中文使用与下载说明（README_ZH.md）](README_ZH.md) | [直接下载 macOS 安装包（Releases）](https://github.com/chuanfan-ai/freefall/releases/latest)
+> **中文桌宠版（v0.3.0）**：全中文界面 + 原生水滴常驻桌宠 + DeepSeek 开箱引导 + 本机离线语音，详见 [中文使用与下载说明（README_ZH.md）](README_ZH.md) | [直接下载 macOS 安装包（Releases）](https://github.com/chuanfan-ai/freefall/releases/latest)
 
 <h1 align="center">
   <picture>

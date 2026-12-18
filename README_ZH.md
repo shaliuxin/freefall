@@ -1,10 +1,12 @@
-# Freefall 中文桌宠版（基于 0.2.0）
+# Freefall 中文桌宠版（基于 0.3.0）
 
-基于 [walidboulanouar/freefall](https://github.com/walidboulanouar/freefall) `0.2.0` 制作，保留上游全部核心能力与安全门禁，新增**全中文界面**、**原生水滴常驻桌面宠物**与 **DeepSeek 开箱引导**。
+基于 [walidboulanouar/freefall](https://github.com/walidboulanouar/freefall) `0.3.0` 制作，保留上游全部核心能力与安全门禁，新增**全中文界面**、**原生水滴常驻桌面宠物**与 **DeepSeek 开箱引导**。
 
-## 下载安装（macOS Apple Silicon）
+## 下载安装
 
-1. 前往 [Releases 页面](https://github.com/chuanfan-ai/freefall/releases/latest) 下载 `Freefall-0.2.0-zh-macOS-arm64.dmg`。
+### macOS（Apple Silicon）
+
+1. 前往 [Releases 页面](https://github.com/chuanfan-ai/freefall/releases/latest) 下载 `Freefall-0.3.0-zh-macOS-arm64.dmg`。
 2. 双击打开 DMG，将 `Freefall.app` 拖入「应用程序（Applications）」文件夹。
 3. 由于社区汉化版采用本地 Ad-hoc 签名、未经 Apple 公证，首次打开若提示「无法验证开发者」或「已损坏」：
    - 方式一：在「应用程序」中**右键点击 `Freefall.app` → 打开**；
@@ -12,6 +14,11 @@
      ```bash
      xattr -cr /Applications/Freefall.app
      ```
+
+### Windows（x64）
+
+1. 前往 [Releases 页面](https://github.com/chuanfan-ai/freefall/releases/latest) 下载 `Freefall-0.3.0-x64.msi`（Windows 客户端界面为上游英文原文，本汉化版的中文界面目前覆盖 macOS 应用）。
+2. 双击 MSI 按向导安装；Windows 客户端与上游 0.3.0 保持一致，未做界面改动。
 
 ## 核心特性
 
