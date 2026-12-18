@@ -24,6 +24,7 @@ struct SettingsView: View {
     @ViewState var pane: Pane? = .general
     @StateObject var mic = MicrophonePermission()
     @StateObject var appNotes = AppNotesModel()
+    @ViewState var reportNote: String?
     @ViewState var noteApp = ""
     @ViewState var noteText = ""
     /// The app whose notes Remove is about to delete (asks first).
@@ -126,7 +127,7 @@ struct SettingsView: View {
             Toggle(isOn: $state.confirmRisky) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("发送、删除、付款或输入密码前先询问")
-                    Text("其他低风险操作直接执行。关闭后 Freefall 将不再询问确认。").font(T.callout).foregroundStyle(P.ink2)
+                    Text("关闭后：Freefall 仅在退出应用或关闭窗口/标签页前询问。").font(T.callout).foregroundStyle(P.ink2)
                 }
             }
             Stepper(value: $state.countdown, in: 1...10) {
@@ -191,7 +192,7 @@ struct SettingsView: View {
                 HStack {
                     Picker("", selection: Binding(get: { state.provider }, set: { name in
                         state.provider = name
-                        state.model = BrainLaunch.provider(named: name).defaultModel
+                        state.model = ModelChoice.preselectedModel(provider: name)
                         state.brainSettingsChanged()
                     })) {
                         ForEach(BrainLaunch.providers, id: \.name) { Text($0.name).tag($0.name) }
@@ -200,6 +201,7 @@ struct SettingsView: View {
                         .onSubmit { state.brainSettingsChanged() }
                 }
             }
+            ModelPicksNote(provider: state.provider, model: state.model)
             ChatGPTPlanRow(state: state)
         }
     }
@@ -289,11 +291,18 @@ struct SettingsView: View {
             memorySection
             appNotesSection
             Section(header: FormHeader("系统权限")) {
-                permissionRow("录屏权限", CGPreflightScreenCaptureAccess()) {
+                let granted = state.currentPermissions()
+                permissionRow("录屏权限", granted.screenRecordingWorks) {
                     PermissionsModel.open("Privacy_ScreenCapture")
                 }
-                permissionRow("辅助功能", AXIsProcessTrusted()) {
+                permissionRow(ControlPermission.name(), granted.accessibility) {
                     PermissionsModel.open("Privacy_Accessibility")
+                }
+                if let note = ControlPermission.note() {
+                    Text(note).font(T.callout).foregroundStyle(P.ink2)
+                }
+                if let stale = InputReadiness.staleGrantNote(granted) {
+                    Text(stale).font(T.callout).foregroundStyle(P.ink2)
                 }
                 permissionRow("麦克风", mic.status == .authorized,
                               button: mic.status == .notDetermined ? "允许" : "打开设置") {
@@ -381,6 +390,11 @@ struct SettingsView: View {
                         Text("使用本机 Whisper 服务转写")
                         Text("语音仅发送至本机 Whisper 服务（\(BrainLaunch.Voice.localURL)），不上传云端。转写出的文字仍发给所选规划模型。开启时 Live 模式保持关闭。")
                             .font(T.callout).foregroundStyle(P.ink2)
+                        if let m = LocalSpeechModel.named(state.speechModel) {
+                            // The model wins over this switch, so off here does not mean Live can start.
+                            Text("\(m.name) is picked below, in Speech recognition. Live mode stays off while it is, even with this switch off.")
+                                .font(T.callout).foregroundStyle(P.ink2)
+                        }
                     }
                 }
                 Picker("识别语言", selection: Binding(get: { state.voiceLanguage }, set: { code in
@@ -562,6 +576,13 @@ struct SettingsView: View {
                         Text("版本 \(Freefall.version) · 开源、支持多模型与本地离线语音。").font(T.callout).foregroundStyle(P.ink2)
                     }
                 }
+            }
+            Section(header: FormHeader("Something not working?")) {
+                HStack {
+                    Button("Copy a report") { reportNote = state.pasteboard.write(state.diagnosticReport()) ? "Copied" : "Could not copy" }
+                    if let reportNote { Text(reportNote).font(T.caption).foregroundStyle(P.ink2) }
+                }
+                Text(DiagnosticReport.contents).font(T.callout).foregroundStyle(P.ink2)
             }
         }
     }

@@ -13,6 +13,7 @@ enum KeyCheckPhase: Equatable {
 /// checked before it is saved, or Ollama on this Mac), then the Demo model.
 extension OnboardingView {
     static let manualProviders: [(value: String, title: String)] = [
+        // 汉化版改进：DeepSeek 置顶，方便中文用户首选。
         ("DeepSeek", "DeepSeek"), ("OpenAI", "OpenAI"), ("Anthropic", "Anthropic"), ("Gemini", "Gemini"),
         ("OpenRouter", "OpenRouter"), ("Local", "Ollama"),
     ]
@@ -34,7 +35,7 @@ extension OnboardingView {
     /// Who receives data with this provider, from the same rule as the
     /// disclosure (Live off, as it is during setup).
     func dataLine(_ provider: String) -> String {
-        let model = provider == state.provider ? state.model : BrainLaunch.provider(named: provider).defaultModel
+        let model = provider == state.provider ? state.model : ModelChoice.preselectedModel(provider: provider)
         let r = Disclosure.recipients(provider: provider, model: model, liveProvider: nil,
                                       openAIKey: state.keyIsSaved("OPENAI_API_KEY"),
                                       localBaseURL: state.localBaseURL, voiceLocal: state.voiceStaysLocal)
@@ -54,8 +55,43 @@ extension OnboardingView {
     /// speech to text and the safety check still go to that company.
     static let demoLine = "Demo 模型仅在本机演练，不会实际点击，适合首次体验。要完成真实任务请选择上方任一真实模型。"
 
+    static let firstLookHint = "无模型、无密钥、无权限的演练：Freefall 把这句话变成一个滚动并展示给你。"
+        + "不会移动、不会截屏、不会有任何数据离开这台 Mac。"
+
+    /// What the first look did, in one line; nil before it ran.
+    var firstLookLine: String? {
+        switch state.firstLookState {
+        case .idle: return nil
+        case .running: return state.brainNote ?? "正在这台 Mac 上启动 Freefall"
+        case .done:
+            let time = state.firstLookMS.map { "，耗时 \($0) ms" } ?? ""
+            return "已完成\(time)：「\(AppState.instantDemoText)」变成了一个滚动，未使用模型。演练，未发生实际移动。"
+        case .failed(let why): return why
+        }
+    }
+
+    /// "See it work first", before any choice: the instant dry run (OnboardingFlow.firstLookAllowed).
+    @ViewBuilder var firstLookSection: some View {
+        if state.firstLookAvailable || state.firstLookState != .idle {
+            HStack(spacing: 10) {
+                Button(state.firstLookState == .idle ? "先看看效果：试试「\(AppState.instantDemoText)」"
+                                                     : "再试试「\(AppState.instantDemoText)」") {
+                    state.runFirstLook()
+                }
+                .buttonStyle(OBTextButton(accent: true))
+                .disabled(state.firstLook || !state.firstLookAvailable)
+                .obControl("先看看效果：试试 \(AppState.instantDemoText)", hint: Self.firstLookHint)
+                if let line = firstLookLine {
+                    Text(line).font(.callout).foregroundStyle(OB.ink2).lineLimit(2)
+                        .obLabel(line)
+                }
+            }
+        }
+    }
+
     @ViewBuilder var agentStep: some View {
         VStack(alignment: .leading, spacing: 16) {
+            firstLookSection
             signedInSection
             manualSection
             if state.provider == "Demo" {
@@ -105,6 +141,13 @@ extension OnboardingView {
                 }
                 .background(RoundedRectangle(cornerRadius: 14).fill(OB.card))
                 .overlay(RoundedRectangle(cornerRadius: 14).stroke(OB.line, lineWidth: 1))
+            }
+            if !checkingAccounts, [.signedOut, .apiKeyOnly].contains(state.agentAccounts[.codex]) || state.chatgptSigningIn != .idle {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("这台 Mac 上装有 Codex，但尚未登录 ChatGPT。登录即可使用你的 ChatGPT 套餐，无需 API Key。")
+                        .font(.callout).foregroundStyle(OB.ink2).fixedSize(horizontal: false, vertical: true)
+                    ChatGPTSignInControls(state: state)
+                }
             }
             Text("Freefall 仅查询各工具是否已登录，从不读取它们的凭证文件。")
                 .font(.caption).foregroundStyle(OB.ink2)
@@ -189,6 +232,7 @@ extension OnboardingView {
                             keyRow
                         }
                         modelRow
+                        ModelPicksNote(provider: state.provider, model: state.model)
                         Text(dataLine(state.provider)).font(.system(.callout, weight: .semibold)).foregroundStyle(OB.ink)
                     }
                     if !state.chatgptSignIn.usable, state.chatgptSignIn != .unchecked, state.chatgptSignIn != .missing {

@@ -77,11 +77,12 @@ func spoken(_ step: OnboardingStep, _ state: AppState) async -> [OBAccessibility
 
 /// What each screen must give VoiceOver, controls and text.
 let expectedLabels: [OnboardingStep: [String]] = [
+    // 汉化版：与中文界面一致；0.3 新增的 firstLook 按钮也已汉化。
     .agent: ["Step 1 of 3: Agent", "选择你的 AI 模型", "本机已登录的智能体", "Use ChatGPT", "重新检测",
-             "手动配置", "使用演示模型", "跳过", "继续"],
+             "手动配置", "使用演示模型", "跳过", "继续", "先看看效果"],
     .share: ["Step 1 of 3: Agent, what is sent", "哪些信息会被发送，发给谁", "Freefall sends your screen",
              "共享范围: 整个屏幕", "共享范围: 隐私模式：仅单应用", "上一步", "我已了解"],
-    .permissions: ["Step 2 of 3: Permissions", "授予看屏、语音与控制权限", "辅助功能：", "录屏权限：",
+    .permissions: ["Step 2 of 3: Permissions", "授予看屏、语音与控制权限", "Accessibility", "录屏权限：",
                    "麦克风：", "上一步", "继续"],
     .voice: ["Step 3 of 3: Voice", "配置本地离线语音", "说话", "语音转文字", "下载 Parakeet v3",
              "云端语音转写", "同时语音朗读回复", "朗读引擎: 本机系统语音", "朗读引擎: OpenAI",
